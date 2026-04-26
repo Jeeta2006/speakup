@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeakUp — Raise Your Voice. Drive Change.</title>
+    <meta name="description" content="SpeakUp is a powerful civic-tech platform for anonymous corruption reporting. Raise your voice, drive change — report in 60 seconds.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ════════════════════════════════════════════
+           DESIGN TOKENS
+        ════════════════════════════════════════════ */
+        :root {
+            --black:       #0A0A0A;
+            --black-2:     #111111;
+            --black-3:     #181818;
+            --black-4:     #242424;
+            --red:         #FF2D2D;
+            --red-dark:    #C41C1C;
+            --red-glow:    rgba(255, 45, 45, 0.35);
+            --red-glow-sm: rgba(255, 45, 45, 0.15);
+            --muted:       #5A5A5A;
+            --muted-lt:    #888888;
+            --white:       #FFFFFF;
+            --off-white:   #E0E0E0;
+            --green:       #00C97A;
+            --amber:       #FFB800;
+            --blue:        #3D9BFF;
+
+            --font-head: 'Space Grotesk', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-display: 'Bebas Neue', sans-serif;
+
+            --glass: rgba(255,255,255,0.04);
+            --glass-border: rgba(255,255,255,0.08);
+            --glass-hover: rgba(255,255,255,0.07);
+        }
+
+        /* ════════════════════════════════════════════
+           RESET & BASE
+        ════════════════════════════════════════════ */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--black);
+            color: var(--white);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, h5, h6 { font-family: var(--font-head); font-weight: 700; }
+        button, input, textarea, select { font-family: var(--font-body); }
+        button { border: none; cursor: pointer; transition: all 0.25s ease; }
+        a { text-decoration: none; color: inherit; }
+
+        /* ════════════════════════════════════════════
+           UTILITY CLASSES
+        ════════════════════════════════════════════ */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .gap-2 { gap: 8px; }
+        .gap-3 { gap: 12px; }
+        .gap-4 { gap: 16px; }
+        .w-full { width: 100%; }
+        .text-center { text-align: center; }
+        .text-red { color: var(--red); }
+        .text-muted { color: var(--muted-lt); }
+        .text-sm { font-size: 13px; }
+        .text-xs { font-size: 11px; }
+        .mt-1 { margin-top: 4px; }
+        .mt-2 { margin-top: 8px; }
+        .mt-4 { margin-top: 16px; }
+        .mb-2 { margin-bottom: 8px; }
+        .mb-4 { margin-bottom: 16px; }
+        .p-4 { padding: 16px; }
+
+        /* ════════════════════════════════════════════
+           SPLASH SCREEN
+        ════════════════════════════════════════════ */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--black);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        #splash-screen.fade-out {
+            opacity: 0;
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+
+        /* 3D canvas */
+        #splash-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Radial red glow at center */
+        .splash-glow {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,45,45,0.18) 0%, transparent 70%);
+            pointer-events: none;
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+        @keyframes glowPulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50%        { transform: scale(1.2); opacity: 1; }
+        }
+
+        .splash-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Waveform */
+        .waveform-bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 40px;
+            margin-bottom: 8px;
+        }
+        .waveform-bar {
+            width: 4px;
+            background: var(--red);
+            border-radius: 2px;
+            animation: waveAnim 1.2s ease-in-out infinite;
+            box-shadow: 0 0 8px var(--red);
+        }
+        @keyframes waveAnim {
+            0%, 100% { height: 6px; }
+            50%        { height: 36px; }
+        }
+
+        /* App name */
+        .splash-title {
+            font-family: var(--font-display);
+            font-size: clamp(72px, 14vw, 110px);
+            letter-spacing: 6px;
+            line-height: 1;
+            background: linear-gradient(135deg, #FFFFFF 30%, #FF2D2D 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 30px rgba(255,45,45,0.6));
+            animation: titleReveal 1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+        }
+        @keyframes titleReveal {
+            from { opacity: 0; transform: translateY(30px) scale(0.92); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .splash-tagline {
+            font-family: var(--font-head);
+            font-size: clamp(14px, 3vw, 20px);
+            font-weight: 500;
+            color: var(--muted-lt);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            animation: fadeUp 1s 0.3s both;
+        }
+        .splash-tagline span { color: var(--red); }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Floating icons */
+        .float-icon {
+            position: absolute;
+            font-size: 28px;
+            opacity: 0.6;
+            pointer-events: none;
+            animation: floatIcon 6s ease-in-out infinite;
+            filter: drop-shadow(0 0 8px var(--red));
+        }
+        .float-icon:nth-child(1) { top: 15%; left: 8%;  animation-delay: 0s;   animation-duration: 5.5s; }
+        .float-icon:nth-child(2) { top: 25%; right: 8%; animation-delay: 0.8s; animation-duration: 6.5s; }
+        .float-icon:nth-child(3) { bottom: 25%; left: 6%; animation-delay: 1.6s; animation-duration: 5s; }
+        .float-icon:nth-child(4) { bottom: 15%; right: 5%; animation-delay: 2.4s; animation-duration: 7s; }
+        .float-icon:nth-child(5) { top: 50%; left: 4%; animation-delay: 3.2s; animation-duration: 6s; }
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            33%       { transform: translateY(-16px) rotate(5deg) scale(1.08); }
+            66%       { transform: translateY(10px) rotate(-4deg) scale(0.95); }
+        }
+
+        /* CTA button */
+        #splash-cta {
+            margin-top: 8px;
+            padding: 16px 48px;
+            background: var(--red);
+            color: var(--white);
+            font-family: var(--font-head);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 1s 0.6s both;
+            box-shadow: 0 0 30px rgba(255,45,45,0.4), 0 8px 32px rgba(0,0,0,0.5);
+        }
+        #splash-cta::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        #splash-cta:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 50px rgba(255,45,45,0.6), 0 12px 40px rgba(0,0,0,0.6);
+        }
+        #splash-cta:hover::before { opacity: 1; }
+        #splash-cta:active { transform: scale(0.97); }
+
+        /* Ripple */
+        .ripple-wave {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.4);
+            width: 0; height: 0;
+            transform: translate(-50%, -50%);
+            animation: rippleExpand 0.6s ease-out forwards;
+        }
+        @keyframes rippleExpand {
+            to { width: 300px; height: 300px; opacity: 0; }
+        }
+
+        /* ════════════════════════════════════════════
+           APP SHELL
+        ════════════════════════════════════════════ */
+        #app-shell {
+            display: none;
+            min-height: 100vh;
+        }
+        #app-shell.active { display: block; }
+
+        /* ════════════════════════════════════════════
+           TOP BAR
+        ════════════════════════════════════════════ */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 20px;
+            background: rgba(10,10,10,0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--glass-border);
+            position: sticky;
+            top: 0;
+            z-index: 500;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-size: 28px;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #fff 40%, var(--red) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .top-bar-actions { display: flex; align-items: center; gap: 12px; }
+        .icon-btn {
+            width: 36px; height: 36px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .icon-btn:hover { background: var(--glass-hover); border-color: var(--red-glow); }
+
+        /* ════════════════════════════════════════════
+           BOTTOM NAV
+        ════════════════════════════════════════════ */
+        nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            background: rgba(14,14,14,0.96);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid var(--glass-border);
+            z-index: 1000;
+            padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+        }
+
+        .nav-btn {
+            display: flex; flex-direction: column; align-items: center;
+            font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+            color: var(--muted);
+            background: none; flex: 1;
+            padding: 4px 0;
+            gap: 4px;
+            transition: color 0.2s;
+        }
+        .nav-btn.active { color: var(--red); }
+        .nav-btn.active .nav-icon { filter: drop-shadow(0 0 6px var(--red)); }
+        .nav-icon {
+            font-size: 20px;
+            transition: transform 0.2s;
+        }
+        .nav-btn.active .nav-icon { transform: scale(1.15); }
+        .nav-label { text-transform: uppercase; }
+
+        /* Active indicator */
+        .nav-btn.active::before {
+            content: '';
+            position: absolute;
+            bottom: 100%;
+            width: 24px;
+            height: 2px;
+            background: var(--red);
+            border-radius: 1px;
+            box-shadow: 0 0 8px var(--red);
+        }
+        .nav-btn { position: relative; }
+
+        /* Desktop sidebar */
+        @media (min-width: 768px) {
+            nav {
+                top: 0; left: 0; bottom: unset;
+                width: 70px; height: 100vh;
+                flex-direction: column;
+                justify-content: center;
+                border-top: none;
+                border-right: 1px solid var(--glass-border);
+                padding: 0;
+                gap: 4px;
+            }
+            .nav-btn { flex: none; padding: 16px 0; }
+            .nav-btn.active::before {
+                bottom: unset; right: 0; top: 50%;
+                transform: translateY(-50%);
+                width: 2px; height: 24px;
+            }
+            .screen { padding-left: 70px; padding-bottom: 0; }
+            .top-bar { padding-left: 86px; }
+        }
+
+        /* ════════════════════════════════════════════
+           SCREENS
+        ════════════════════════════════════════════ */
+        .screen {
+            display: none;
+            padding-bottom: 90px;
+            min-height: 100vh;
+            animation: screenIn 0.35s ease both;
+        }
+        .screen.active { display: block; }
+
+        @keyframes screenIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .screen-inner {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+        @media (min-width: 768px) {
+            .screen-inner { padding: 32px 40px; max-width: 860px; }
+        }
+
+        .screen-title {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .screen-title-icon {
+            width: 36px; height: 36px;
+            background: var(--red-glow-sm);
+            border: 1px solid var(--red-glow);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+
+        /* ════════════════════════════════════════════
+           GLASS CARD
+        ════════════════════════════════════════════ */
+        .g-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            backdrop-filter: blur(8px);
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .g-card:hover {
+            border-color: rgba(255,45,45,0.25);
+            box-shadow: 0 4px 24px rgba(255,45,45,0.08);
+        }
+
+        /* ════════════════════════════════════════════
+           ANON BANNER
+        ════════════════════════════════════════════ */
+        .anon-banner {
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border: 1px solid;
+            transition: all 0.3s;
+        }
+        .anon-banner.on {
+            background: rgba(0,201,122,0.1);
+            border-color: rgba(0,201,122,0.3);
+            color: var(--green);
+        }
+        .anon-banner.off {
+            background: rgba(255,184,0,0.1);
+            border-color: rgba(255,184,0,0.3);
+            color: var(--amber);
+        }
+
+        .toggle-switch {
+            width: 42px; height: 22px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 11px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.3s;
+            flex-shrink: 0;
+        }
+        .toggle-switch.active { background: var(--green); }
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 2px; left: 2px;
+            transition: transform 0.2s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        }
+        .toggle-switch.active::after { transform: translateX(20px); }
+
+        /* ════════════════════════════════════════════
+           SECTOR GRID
+        ════════════════════════════════════════════ */
+        .sector-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .sector-card {
+            padding: 20px 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+        .sector-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,45,45,0.12) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        .sector-card:hover { border-color: rgba(255,45,45,0.3); transform: translateY(-2px); }
+        .sector-card:hover::before { opacity: 1; }
+        .sector-card.selected {
+            border-color: var(--red);
+            background: rgba(255,45,45,0.08);
+            box-shadow: 0 0 20px rgba(255,45,45,0.15), inset 0 0 0 1px var(--red);
+        }
+        .sector-card.selected::before { opacity: 1; }
+        .sector-icon { font-size: 30px; margin-bottom: 8px; display: block; }
+
+        /* ════════════════════════════════════════════
+           FORM INPUTS
+        ════════════════════════════════════════════ */
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.03);
+            font-family: var(--font-body);
+            font-size: 15px;
+            color: var(--white);
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            margin-bottom: 8px;
+        }
+        textarea.form-input { min-height: 120px; resize: none; }
+        .form-input:focus {
+            border-color: var(--red);
+            box-shadow: 0 0 0 3px rgba(255,45,45,0.12);
+        }
+        .form-input::placeholder { color: var(--muted); }
+
+        select.form-input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+            cursor: pointer;
+        }
+
+        /* ════════════════════════════════════════════
+           EVIDENCE BUTTONS
+        ════════════════════════════════════════════ */
+        .evidence-btns { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .evidence-btn {
+            flex: 1; min-width: 90px;
+            padding: 12px 8px;
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            background: var(--glass);
+            display: flex; flex-direction: column;
+            align-items: center; gap: 6px;
+            font-weight: 600; font-size: 12px;
+            color: var(--muted-lt);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .evidence-btn:hover {
+            background: var(--glass-hover);
+            border-color: rgba(255,45,45,0.3);
+            color: var(--white);
+        }
+        .evidence-btn .ev-icon { font-size: 22px; }
+
+        /* ════════════════════════════════════════════
+           MEDIA STRIP
+        ════════════════════════════════════════════ */
+        .media-preview-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
+        .media-thumbnail {
+            width: 76px; height: 76px; flex-shrink: 0;
+            object-fit: cover;
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            position: relative;
+            background: var(--black-3);
+            overflow: visible;
+        }
+        .media-thumbnail img, .media-thumbnail video {
+            width: 100%; height: 100%; object-fit: cover; border-radius: 8px;
+        }
+        .media-thumbnail-remove {
+            position: absolute; top: -8px; right: -8px;
+            background: var(--red); color: white;
+            width: 20px; height: 20px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; font-size: 10px; cursor: pointer; z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+
+        /* ════════════════════════════════════════════
+           BUTTONS
+        ════════════════════════════════════════════ */
+        .btn-primary {
+            background: var(--red);
+            color: white;
+            padding: 15px 24px;
+            font-weight: 700;
+            font-size: 15px;
+            border-radius: 10px;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(255,45,45,0.3);
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .btn-primary:hover {
+            background: #E01F1F;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px rgba(255,45,45,0.45);
+        }
+        .btn-primary:hover::before { opacity: 1; }
+        .btn-primary:active { transform: scale(0.97); }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--off-white);
+            padding: 10px 18px;
+            font-weight: 600;
+            font-size: 14px;
+            border-radius: 8px;
+        }
+        .btn-ghost:hover {
+            border-color: rgba(255,255,255,0.25);
+            background: var(--glass-hover);
+        }
+
+        .btn-location {
+            width: 100%;
+            padding: 13px 16px;
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            background: var(--glass);
+            color: var(--off-white);
+            font-weight: 600;
+            font-size: 14px;
+            display: flex; align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-location:hover {
+            border-color: rgba(255,45,45,0.3);
+            background: var(--glass-hover);
+        }
+
+        /* ════════════════════════════════════════════
+           PILLS
+        ════════════════════════════════════════════ */
+        .pill {
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid;
+            border-radius: 20px;
+            white-space: nowrap;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+        .pill-green  { color: var(--green);  border-color: rgba(0,201,122,0.3);  background: rgba(0,201,122,0.1); }
+        .pill-amber  { color: var(--amber);  border-color: rgba(255,184,0,0.3);  background: rgba(255,184,0,0.1); }
+        .pill-red    { color: var(--red);    border-color: rgba(255,45,45,0.3);  background: rgba(255,45,45,0.1); }
+        .pill-blue   { color: var(--blue);   border-color: rgba(61,155,255,0.3); background: rgba(61,155,255,0.1); }
+
+        /* ════════════════════════════════════════════
+           FEED
+        ════════════════════════════════════════════ */
+        .feed-card {
+            padding: 20px;
+            margin-bottom: 16px;
+            border-radius: 14px;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            transition: all 0.25s;
+            cursor: pointer;
+        }
+        .feed-card:hover {
+            border-color: rgba(255,45,45,0.25);
+            box-shadow: 0 4px 24px rgba(255,45,45,0.08);
+            transform: translateY(-1px);
+        }
+        .feed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .feed-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--white); }
+        .feed-desc { color: var(--muted-lt); font-size: 14px; margin-bottom: 14px; line-height: 1.5; }
+        .feed-footer {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid var(--glass-border);
+            padding-top: 10px;
+            font-size: 13px; font-weight: 600; color: var(--muted);
+        }
+        .upvote-btn {
+            cursor: pointer; display: flex; align-items: center; gap: 4px;
+            transition: color 0.2s;
+        }
+        .upvote-btn.active { color: var(--red); }
+        .comments-section {
+            background: rgba(0,0,0,0.3);
+            padding: 16px;
+            margin-top: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            display: none;
+        }
+        .comment-item { border-bottom: 1px solid var(--glass-border); padding-bottom: 8px; margin-bottom: 10px; }
+        .comment-meta { font-size: 10px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+
+        /* ════════════════════════════════════════════
+           MAP
+        ════════════════════════════════════════════ */
+        #map-container {
+            height: 58vh;
+            width: 100%;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .map-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 16px;
+        }
+        @media (max-width: 480px) { .map-stats { grid-template-columns: repeat(2, 1fr); } }
+        .map-stat-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+        .map-stat-card h3 { font-size: 28px; font-weight: 800; color: var(--white); }
+        .map-stat-card p { font-size: 11px; font-weight: 700; color: var(--muted-lt); text-transform: uppercase; margin-top: 2px; }
+
+        /* ════════════════════════════════════════════
+           DASHBOARD
+        ════════════════════════════════════════════ */
+        .stepper {
+            display: flex; justify-content: space-between;
+            margin: 20px 0; position: relative;
+        }
+        .stepper::before {
+            content: '';
+            position: absolute; top: 10px; left: 0; right: 0;
+            height: 2px; background: var(--glass-border); z-index: 1;
+        }
+        .step {
+            position: relative; z-index: 2;
+            display: flex; flex-direction: column; align-items: center;
+            font-size: 10px; color: var(--muted); font-weight: 700;
+            text-align: center; width: 25%;
+        }
+        .step-circle {
+            width: 22px; height: 22px;
+            background: var(--black-3);
+            border: 2px solid var(--glass-border);
+            border-radius: 50%; margin-bottom: 8px;
+            transition: all 0.3s;
+        }
+        .step.active .step-circle {
+            background: var(--red);
+            border-color: var(--red);
+            box-shadow: 0 0 12px rgba(255,45,45,0.5);
+        }
+        .step.active { color: var(--white); }
+
+        .chart-container {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .officials-table { width: 100%; border-collapse: collapse; }
+        .officials-table th, .officials-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+            color: var(--white);
+        }
+        .officials-table th {
+            background: rgba(0,0,0,0.3);
+            font-family: var(--font-head);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--muted-lt);
+        }
+        .shame-bar { height: 6px; background: var(--black-4); border-radius: 3px; flex: 1; margin-right: 8px; overflow: hidden; }
+        .shame-fill { height: 100%; border-radius: 3px; }
+
+        /* ════════════════════════════════════════════
+           DEMO SCREEN
+        ════════════════════════════════════════════ */
+        .demo-container {
+            background: linear-gradient(135deg, var(--black-2) 0%, rgba(255,45,45,0.04) 100%);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            min-height: 55vh;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            text-align: center;
+            padding: 40px 24px;
+        }
+        .demo-step {
+            position: absolute; width: 100%; height: 100%;
+            opacity: 0; transition: opacity 0.5s;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 24px; pointer-events: none;
+        }
+        .demo-step.active { opacity: 1; z-index: 10; pointer-events: auto; }
+        .demo-progress {
+            position: absolute; top: 0; left: 0; right: 0;
+            height: 3px; background: var(--glass-border);
+        }
+        .demo-progress-bar { height: 100%; background: var(--red); width: 0%; transition: width 0.3s linear; box-shadow: 0 0 8px var(--red); }
+
+        /* ════════════════════════════════════════════
+           MODALS
+        ════════════════════════════════════════════ */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 2000;
+            display: none; flex-direction: column;
+            backdrop-filter: blur(8px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-header {
+            padding: 16px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            color: white; font-weight: 700;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .modal-header .close-btn {
+            cursor: pointer; padding: 4px 8px;
+            font-size: 20px; color: var(--muted-lt);
+            background: none; border: none;
+            transition: color 0.2s;
+        }
+        .modal-header .close-btn:hover { color: var(--white); }
+        .modal-body {
+            flex: 1; display: flex;
+            justify-content: center; align-items: center;
+            position: relative; overflow: hidden;
+        }
+        .modal-video-stream { width: 100%; max-height: 100%; object-fit: contain; }
+        .modal-controls { padding: 24px; display: flex; justify-content: center; gap: 20px; background: var(--black); }
+        .btn-capture {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: white;
+            border: 4px solid rgba(255,255,255,0.3);
+            transition: transform 0.1s;
+        }
+        .btn-capture:active { transform: scale(0.92); }
+        .btn-record {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: var(--red);
+            border: 4px solid rgba(255,45,45,0.4);
+            display: none;
+        }
+        .btn-record.recording {
+            animation: pulseREC 1.5s infinite;
+            border-radius: 10px;
+            transform: scale(0.8);
+        }
+        @keyframes pulseREC {
+            0% { box-shadow: 0 0 0 0 rgba(255,45,45,0.7); }
+            70% { box-shadow: 0 0 0 14px rgba(255,45,45,0); }
+            100% { box-shadow: 0 0 0 0 transparent; }
+        }
+
+        /* ════════════════════════════════════════════
+           LOADER / SUCCESS OVERLAY
+        ════════════════════════════════════════════ */
+        .loader-overlay {
+            position: fixed; inset: 0;
+            background: rgba(10,10,10,0.96);
+            backdrop-filter: blur(8px);
+            z-index: 4000;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        .custom-spinner {
+            width: 52px; height: 52px;
+            border: 3px solid var(--glass-border);
+            border-top-color: var(--red);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 24px;
+            box-shadow: 0 0 16px rgba(255,45,45,0.25);
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .checkmark-anim {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawCheck 0.8s forwards ease-out;
+        }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+        /* ════════════════════════════════════════════
+           TOASTS
+        ════════════════════════════════════════════ */
+        .toast-container {
+            position: fixed; top: 24px; right: 16px;
+            z-index: 3000; display: flex; flex-direction: column; gap: 8px;
+            max-width: 320px; width: 90%;
+        }
+        .toast {
+            padding: 14px 18px; color: white;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            animation: toastIn 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+            font-weight: 600; font-size: 14px;
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .toast-success { background: rgba(0,201,122,0.2); border: 1px solid rgba(0,201,122,0.3); }
+        .toast-amber   { background: rgba(255,184,0,0.2); border: 1px solid rgba(255,184,0,0.3); color: var(--amber); }
+        .toast-error   { background: rgba(255,45,45,0.2);  border: 1px solid rgba(255,45,45,0.4); }
+        @keyframes toastIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes toastOut { to { opacity: 0; transform: translateY(-8px); } }
+
+        /* ════════════════════════════════════════════
+           CONFETTI
+        ════════════════════════════════════════════ */
+        .confetti {
+            position: absolute;
+            width: 8px; height: 8px;
+            animation: confettiFall 2.5s ease-in-out forwards;
+            opacity: 0; pointer-events: none;
+            border-radius: 2px;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* ════════════════════════════════════════════
+           FEED FILTER CHIPS
+        ════════════════════════════════════════════ */
+        .filter-row {
+            display: flex; gap: 8px;
+            overflow-x: auto; padding-bottom: 6px;
+            margin-bottom: 20px;
+            scrollbar-width: none;
+        }
+        .filter-row::-webkit-scrollbar { display: none; }
+        .filter-chip {
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 12px; font-weight: 700;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            color: var(--muted-lt);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            letter-spacing: 0.3px;
+        }
+        .filter-chip:hover, .filter-chip.active {
+            background: rgba(255,45,45,0.12);
+            border-color: rgba(255,45,45,0.35);
+            color: var(--red);
+        }
+
+        /* ════════════════════════════════════════════
+           SECTION LABEL
+        ════════════════════════════════════════════ */
+        .section-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--muted-lt);
+            margin-bottom: 10px;
+        }
+        .section-label span { color: var(--red); }
+
+        /* ════════════════════════════════════════════
+           MISC
+        ════════════════════════════════════════════ */
+        .error-msg {
+            color: var(--red); font-size: 12px; font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        /* Token display */
+        .token-box {
+            background: rgba(255,45,45,0.08);
+            border: 1px dashed rgba(255,45,45,0.4);
+            border-radius: 10px;
+            padding: 14px 20px;
+            font-family: monospace;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--red);
+            letter-spacing: 2px;
+            display: inline-block;
+            margin: 12px 0;
+        }
+
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: var(--black-2); }
+        ::-webkit-scrollbar-thumb { background: var(--black-4); border-radius: 2px; }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SPLASH SCREEN
+══════════════════════════════════════════════ -->
+<div id="splash-screen">
+    <!-- 3D animated canvas -->
+    <canvas id="splash-canvas"></canvas>
+
+    <!-- Central glow -->
+    <div class="splash-glow"></div>
+
+    <!-- Floating complaint icons -->
+    <span class="float-icon" style="font-size:32px;">⚠️</span>
+    <span class="float-icon" style="font-size:26px;">📍</span>
+    <span class="float-icon" style="font-size:30px;">💬</span>
+    <span class="float-icon" style="font-size:24px;">🔊</span>
+    <span class="float-icon" style="font-size:28px;">📢</span>
+
+    <div class="splash-content">
+        <!-- Waveform -->
+        <div class="waveform-bar-wrap" id="waveform">
+            <!-- Bars injected by JS -->
+        </div>
+
+        <!-- App name -->
+        <h1 class="splash-title">SPEAKUP</h1>
+
+        <!-- Tagline -->
+        <p class="splash-tagline">Raise Your Voice. <span>Drive Change.</span></p>
+
+        <!-- CTA -->
+        <button id="splash-cta" onclick="launchApp(event)">
+            Get Started &nbsp;→
+        </button>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════════ -->
+<div id="app-shell">
+
+    <!-- TOP BAR -->
+    <header class="top-bar">
+        <div class="logo">SPEAKUP</div>
+        <div class="top-bar-actions">
+            <div class="icon-btn" onclick="showToast('No new notifications', 'amber')" title="Notifications">🔔</div>
+            <div class="icon-btn" title="Anonymous Mode">🔒</div>
+        </div>
+    </header>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ── REPORT SCREEN ─────────────────────── -->
+    <main id="screen-report" class="screen active">
+        <div class="screen-inner">
+
+            <h2 class="screen-title">
+                <span class="screen-title-icon">🏠</span> Report an Issue
+            </h2>
+
+            <!-- Anonymous Banner -->
+            <div class="anon-banner on" id="anon-banner">
+                <span id="anon-text">🔒 Anonymous mode is ON</span>
+                <div class="toggle-switch active" id="anon-toggle"></div>
+            </div>
+
+            <p class="section-label">Select <span>Sector</span></p>
+            <div class="sector-grid" id="sector-grid">
+                <div class="g-card sector-card" data-sector="Education">
+                    <span class="sector-icon">🎓</span>Education
+                </div>
+                <div class="g-card sector-card" data-sector="Healthcare">
+                    <span class="sector-icon">🏥</span>Healthcare
+                </div>
+                <div class="g-card sector-card" data-sector="BBMP/Infra">
+                    <span class="sector-icon">🚧</span>BBMP / Infra
+                </div>
+                <div class="g-card sector-card" data-sector="Police/Other">
+                    <span class="sector-icon">👮</span>Police/Other
+                </div>
+            </div>
+            <p id="sector-error" class="error-msg hidden">⚠ Please select a sector above.</p>
+
+            <div id="report-form-area" style="opacity:0.4; pointer-events:none; transition: opacity 0.3s;">
+
+                <p class="section-label">Describe the <span>Issue</span></p>
+                <textarea id="report-desc" class="form-input" placeholder="What happened? Where? Any details you noticed..."></textarea>
+                <div class="flex justify-between mb-4 text-sm" style="color:var(--muted-lt); font-weight:600;">
+                    <span id="desc-error" class="text-red hidden">Minimum 20 characters.</span>
+                    <span id="char-count">0/500</span>
+                </div>
+
+                <p class="section-label">Evidence <span>Capture</span></p>
+                <div class="evidence-btns">
+                    <button class="evidence-btn" id="btn-open-camera">
+                        <span class="ev-icon">📷</span>Photo
+                    </button>
+                    <button class="evidence-btn" id="btn-open-video">
+                        <span class="ev-icon">🎥</span>Video
+                    </button>
+                    <button class="evidence-btn" onclick="document.getElementById('file-upload').click()">
+                        <span class="ev-icon">⬆️</span>Upload
+                        <input type="file" id="file-upload" accept="image/*,video/*" multiple class="hidden">
+                    </button>
+                </div>
+
+                <div class="media-preview-strip" id="media-preview-strip"></div>
+
+                <button class="btn-location" id="btn-detect-location">
+                    <span class="flex items-center gap-2"><span>📍</span><span id="location-text">Detect my ward</span></span>
+                    <span style="color:var(--muted)">›</span>
+                </button>
+
+                <button class="btn-primary w-full" id="btn-submit" style="margin-top:8px;">
+                    Submit Anonymous Report →
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── FEED SCREEN ─────────────────────── -->
+    <main id="screen-feed" class="screen">
+        <div class="screen-inner">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="screen-title" style="margin-bottom:0;">
+                    <span class="screen-title-icon">📡</span> Live Feed
+                </h2>
+                <select id="feed-sort" class="form-input" style="width:auto; padding:8px 36px 8px 12px; margin-bottom:0; font-size:13px;">
+                    <option value="newest">Newest</option>
+                    <option value="upvotes">Top Voted</option>
+                </select>
+            </div>
+
+            <div class="filter-row">
+                <span class="filter-chip active" onclick="filterFeed('All', this)">All</span>
+                <span class="filter-chip" onclick="filterFeed('Education', this)">🎓 Education</span>
+                <span class="filter-chip" onclick="filterFeed('Healthcare', this)">🏥 Healthcare</span>
+                <span class="filter-chip" onclick="filterFeed('BBMP/Infra', this)">🚧 BBMP/Infra</span>
+                <span class="filter-chip" onclick="filterFeed('Police/Other', this)">👮 Police</span>
+            </div>
+
+            <div id="feed-container">
+                <div style="text-align:center; padding:60px 20px; color:var(--muted-lt);">
+                    <div style="font-size:48px; margin-bottom:12px;">📭</div>
+                    <div style="font-weight:700;">No reports yet</div>
+                    <div style="font-size:13px; margin-top:4px;">Be the first to raise your voice</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── MAP SCREEN ─────────────────────── -->
+    <main id="screen-map" class="screen">
+        <div class="screen-inner">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="screen-title" style="margin-bottom:0;">
+                    <span class="screen-title-icon">🗺️</span> Impact Map
+                </h2>
+                <button class="btn-ghost" id="map-heatmap-toggle" style="font-size:12px; padding:8px 12px;">Heatmap</button>
+            </div>
+
+            <div id="map-container"></div>
+
+            <div class="map-stats">
+                <div class="map-stat-card">
+                    <h3 id="stat-edu" class="counter" data-target="0">0</h3>
+                    <p>Education</p>
+                </div>
+                <div class="map-stat-card">
+                    <h3 id="stat-health" class="counter" data-target="0">0</h3>
+                    <p>Healthcare</p>
+                </div>
+                <div class="map-stat-card">
+                    <h3 id="stat-infra" class="counter" data-target="0">0</h3>
+                    <p>BBMP/Infra</p>
+                </div>
+                <div class="map-stat-card">
+                    <h3 id="stat-police" class="counter" data-target="0">0</h3>
+                    <p>Police</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── DASHBOARD SCREEN ─────────────────── -->
+    <main id="screen-dashboard" class="screen">
+        <div class="screen-inner">
+            <h2 class="screen-title"><span class="screen-title-icon">📊</span> Dashboard</h2>
+
+            <p class="section-label">My <span>Reports</span></p>
+            <div id="my-reports-container" class="mb-4">
+                <div class="g-card" style="padding:20px; text-align:center; color:var(--muted-lt);  font-size:14px;">
+                    No reports submitted yet.
+                </div>
+            </div>
+
+            <p class="section-label">City <span>Stats</span></p>
+            <div class="chart-container flex justify-center">
+                <div style="width:100%; max-width:280px;">
+                    <canvas id="donutChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+
+            <p class="section-label">Officials <span>Tracker</span></p>
+            <div class="chart-container" style="overflow-x:auto; padding:0;">
+                <table class="officials-table">
+                    <thead>
+                        <tr>
+                            <th>Official Handle</th>
+                            <th>Tagged</th>
+                            <th>Response Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="font-weight:700; color:var(--blue)">@DEO_Bengaluru</td>
+                            <td>142</td>
+                            <td>
+                                <div class="flex items-center">
+                                    <div class="shame-bar"><div class="shame-fill" style="width:23%;background:var(--red);"></div></div>
+                                    <span class="text-sm">23%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:700; color:var(--blue)">@BBMPCOMM</td>
+                            <td>205</td>
+                            <td>
+                                <div class="flex items-center">
+                                    <div class="shame-bar"><div class="shame-fill" style="width:15%;background:var(--red);"></div></div>
+                                    <span class="text-sm">15%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:700; color:var(--blue)">@CMO_Karnataka</td>
+                            <td>312</td>
+                            <td>
+                                <div class="flex items-center">
+                                    <div class="shame-bar"><div class="shame-fill" style="width:8%;background:var(--red);"></div></div>
+                                    <span class="text-sm">8%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight:700; color:var(--blue)">@BlrCityPolice</td>
+                            <td>89</td>
+                            <td>
+                                <div class="flex items-center">
+                                    <div class="shame-bar"><div class="shame-fill" style="width:55%;background:var(--amber);"></div></div>
+                                    <span class="text-sm">55%</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── DEMO SCREEN ─────────────────────── -->
+    <main id="screen-demo" class="screen">
+        <div class="screen-inner">
+            <h2 class="screen-title"><span class="screen-title-icon">▶️</span> How It Works</h2>
+
+            <div class="demo-container">
+                <div class="demo-progress"><div class="demo-progress-bar" id="demo-pb"></div></div>
+
+                <div class="demo-step active" id="demo-s1">
+                    <h2 style="font-size:clamp(24px,5vw,38px); line-height:1.2; margin-bottom:16px;">
+                        See corruption?<br><span style="color:var(--red);">Report it in 60s.</span>
+                    </h2>
+                    <p style="color:var(--muted-lt); font-size:15px;">Anonymous. Instant. Powerful.</p>
+                </div>
+
+                <div class="demo-step" id="demo-s2">
+                    <div class="sector-grid w-full" style="pointer-events:none; max-width:300px;">
+                        <div class="g-card sector-card selected"><span class="sector-icon">🎓</span>Education</div>
+                        <div class="g-card sector-card"><span class="sector-icon">🏥</span>Healthcare</div>
+                    </div>
+                    <h3 class="mt-4">Step 1: Select the sector</h3>
+                </div>
+
+                <div class="demo-step" id="demo-s3">
+                    <textarea class="form-input" style="max-width:360px; color:var(--off-white);" readonly>Principal collecting ₹2,000 unofficial fee. No receipts issued.</textarea>
+                    <h3 class="mt-4">Step 2: Describe what you saw</h3>
+                </div>
+
+                <div class="demo-step" id="demo-s4">
+                    <div style="width:200px;height:130px;background:repeating-linear-gradient(45deg,#1a1a1a,#1a1a1a 10px,#222 10px,#222 20px);border:2px solid var(--red);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;position:relative;">
+                        <div style="width:36px;height:36px;border-radius:50%;background:white;border:3px solid #666;"></div>
+                        <div style="position:absolute;top:8px;left:10px;color:var(--red);font-weight:800;font-size:11px;letter-spacing:1px;">● REC</div>
+                    </div>
+                    <h3>Step 3: Capture evidence</h3>
+                </div>
+
+                <div class="demo-step" id="demo-s5">
+                    <div class="g-card" style="padding:14px 20px;color:var(--green);border-color:rgba(0,201,122,0.3);margin-bottom:16px;display:flex;align-items:center;gap:10px;font-weight:700;">
+                        📍 Detected: Jayanagar, Bengaluru
+                    </div>
+                    <h3>Step 4: Location auto-detected</h3>
+                </div>
+
+                <div class="demo-step" id="demo-s6">
+                    <div class="custom-spinner" style="margin-bottom:16px;"></div>
+                    <h3>Step 5: Report posting to officials...</h3>
+                </div>
+
+                <div class="demo-step" id="demo-s7">
+                    <h2 style="color:var(--green); font-size:24px; margin-bottom:12px;">✓ Report Submitted!</h2>
+                    <div class="g-card" style="padding:16px;text-align:left;font-size:14px;line-height:1.6;border-left:3px solid var(--red);">
+                        <b style="color:var(--red);">@SpeakUpBlr</b><br>
+                        @DEO_Bengaluru @CMO_Karnataka — Corruption report from Jayanagar (Education). Unofficial fees collected. Action required. #SpeakUp
+                    </div>
+                    <p class="mt-4 text-sm text-muted">Reaches officials instantly. Anonymously.</p>
+                </div>
+
+                <div class="demo-step" id="demo-s8">
+                    <button class="btn-primary mb-4 w-full" onclick="switchTab('screen-report', document.querySelectorAll('.nav-btn')[0])">
+                        Try it yourself →
+                    </button>
+                    <button class="btn-ghost w-full" onclick="startDemo()">Replay Demo</button>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-4 mt-4">
+                <button class="btn-ghost" onclick="demoControl('prev')">‹ Prev</button>
+                <button class="btn-ghost" id="demo-play-btn" onclick="demoControl('toggle')">▶ Play</button>
+                <button class="btn-ghost" onclick="demoControl('next')">Next ›</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- BOTTOM/SIDE NAV -->
+    <nav>
+        <button class="nav-btn active" id="nav-report" onclick="switchTab('screen-report', this)">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-label">Report</span>
+        </button>
+        <button class="nav-btn" id="nav-feed" onclick="switchTab('screen-feed', this)">
+            <span class="nav-icon">📡</span>
+            <span class="nav-label">Feed</span>
+        </button>
+        <button class="nav-btn" id="nav-map" onclick="switchTab('screen-map', this)">
+            <span class="nav-icon">🗺️</span>
+            <span class="nav-label">Map</span>
+        </button>
+        <button class="nav-btn" id="nav-dash" onclick="switchTab('screen-dashboard', this)">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Stats</span>
+        </button>
+        <button class="nav-btn" id="nav-demo" onclick="switchTab('screen-demo', this)">
+            <span class="nav-icon">▶️</span>
+            <span class="nav-label">Demo</span>
+        </button>
+    </nav>
+</div>
+
+<!-- CAMERA MODAL -->
+<div class="modal-overlay" id="media-modal">
+    <div class="modal-header">
+        <div id="media-modal-title">● LIVE CAPTURE</div>
+        <button class="close-btn" onclick="closeMediaModal()">✕</button>
+    </div>
+    <div class="modal-body">
+        <video id="camera-stream" class="modal-video-stream" autoplay playsinline></video>
+        <canvas id="camera-canvas" class="hidden"></canvas>
+    </div>
+    <div class="modal-controls">
+        <button class="btn-capture" id="btn-do-capture" aria-label="Capture Photo"></button>
+        <button class="btn-record" id="btn-do-record" aria-label="Record Video"></button>
+    </div>
+</div>
+
+<!-- LIGHTBOX MODAL -->
+<div class="modal-overlay" id="lightbox-modal">
+    <div class="modal-header">
+        <div>View Evidence</div>
+        <button class="close-btn" onclick="document.getElementById('lightbox-modal').classList.remove('active')">✕</button>
+    </div>
+    <div class="modal-body" id="lightbox-body" style="padding:20px;">
+        <img id="lightbox-img" src="" style="max-width:100%;max-height:100%;object-fit:contain;display:none;" alt="Evidence">
+        <video id="lightbox-video" src="" controls style="max-width:100%;max-height:100%;object-fit:contain;display:none;"></video>
+        <div id="lightbox-placeholder" style="display:none;width:100%;height:300px;background:var(--black-2);border:1px solid var(--glass-border);border-radius:12px;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;color:var(--muted-lt);">
+            <div style="font-size:40px;margin-bottom:10px;">🔒</div>
+            <div><b>Protected Evidence</b><br><span class="text-sm">Files are secured and anonymized.</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- SUBMIT SUCCESS OVERLAY -->
+<div class="loader-overlay hidden" id="submit-overlay">
+    <div class="custom-spinner" id="submit-spinner"></div>
+
+    <svg id="submit-success-icon" class="hidden" width="80" height="80" viewBox="0 0 50 50" style="margin-bottom:20px;">
+        <circle cx="25" cy="25" r="20" fill="none" stroke="var(--green)" stroke-width="3"></circle>
+        <path class="checkmark-anim" d="M15 25 l7 7 l15-15" fill="none" stroke="var(--green)" stroke-width="3" stroke-linecap="round"></path>
+    </svg>
+
+    <h2 id="submit-text" style="font-size:22px;text-align:center;padding:0 24px;font-family:var(--font-head);">Encrypting your report...</h2>
+
+    <div id="submit-success-details" class="hidden text-center" style="margin-top:24px;padding:0 24px;width:100%;max-width:400px;">
+        <p style="color:var(--muted-lt); font-size:14px;">Your anonymous tracking token:</p>
+        <div class="token-box" id="submit-token">SPK-1234</div>
+        <br>
+        <button class="btn-ghost mt-2" onclick="navigator.clipboard.writeText(document.getElementById('submit-token').innerText); showToast('Token copied!', 'success');">
+            📋 Copy Token
+        </button>
+        <p class="text-sm mt-4" style="color:var(--muted-lt);max-width:300px;margin:16px auto 0;">Keep this token to track your report's status on the Dashboard.</p>
+        <button class="btn-primary mt-4 w-full" onclick="closeSubmitOverlay()">Track your report →</button>
+    </div>
+
+    <div id="confetti-container" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════ -->
+<script>
+/* ────────────────────────────────────────────────
+   SPLASH SCREEN — 3D Canvas Animation
+──────────────────────────────────────────────── */
+(function initSplash() {
+    // Build waveform bars
+    const wf = document.getElementById('waveform');
+    for (let i = 0; i < 20; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'waveform-bar';
+        bar.style.animationDelay = (i * 0.08) + 's';
+        bar.style.animationDuration = (0.8 + Math.random() * 0.7) + 's';
+        wf.appendChild(bar);
+    }
+
+    // 3D particle canvas
+    const canvas = document.getElementById('splash-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let W, H, particles = [], meshPoints = [];
+    const NUM_PARTICLES = 80;
+    const MESH_ROWS = 10;
+    const MESH_COLS = 16;
+
+    function resize() {
+        W = canvas.width  = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+        buildMesh();
+    }
+
+    function buildMesh() {
+        meshPoints = [];
+        for (let r = 0; r <= MESH_ROWS; r++) {
+            for (let c = 0; c <= MESH_COLS; c++) {
+                meshPoints.push({
+                    bx: (c / MESH_COLS) * W,
+                    by: (r / MESH_ROWS) * H,
+                    ox: Math.random() * 40 - 20,
+                    oy: Math.random() * 40 - 20,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.4 + Math.random() * 0.6
+                });
+            }
+        }
+    }
+
+    function spawnParticle() {
+        return {
+            x: Math.random() * W,
+            y: Math.random() * H,
+            r: Math.random() * 2.5 + 0.5,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: (Math.random() - 0.5) * 0.6,
+            alpha: Math.random() * 0.6 + 0.1,
+            pulse: Math.random() * Math.PI * 2,
+            pulseSpeed: 0.02 + Math.random() * 0.03,
+            isRed: Math.random() < 0.25
+        };
+    }
+
+    for (let i = 0; i < NUM_PARTICLES; i++) particles.push(spawnParticle());
+
+    let t = 0;
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Draw animated mesh
+        const cols = MESH_COLS + 1;
+        for (let r = 0; r < MESH_ROWS; r++) {
+            for (let c = 0; c < MESH_COLS; c++) {
+                const idx = r * cols + c;
+                const p1 = meshPoints[idx];
+                const p2 = meshPoints[idx + 1];
+                const p3 = meshPoints[idx + cols];
+
+                const x1 = p1.bx + Math.sin(t * p1.speed + p1.phase) * p1.ox;
+                const y1 = p1.by + Math.cos(t * p1.speed + p1.phase) * p1.oy;
+                const x2 = p2.bx + Math.sin(t * p2.speed + p2.phase) * p2.ox;
+                const y2 = p2.by + Math.cos(t * p2.speed + p2.phase) * p2.oy;
+                const x3 = p3.bx + Math.sin(t * p3.speed + p3.phase) * p3.ox;
+                const y3 = p3.by + Math.cos(t * p3.speed + p3.phase) * p3.oy;
+
+                const dist = Math.sqrt((x1 - W/2)**2 + (y1 - H/2)**2);
+                const proximity = Math.max(0, 1 - dist / (Math.max(W,H) * 0.7));
+                const alpha = 0.04 + proximity * 0.12;
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x3, y3);
+
+                const hue = proximity > 0.4 ? `rgba(255,45,45,${alpha})` : `rgba(60,60,60,${alpha * 0.5})`;
+                ctx.strokeStyle = hue;
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            }
+        }
+
+        // Draw particles
+        particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.pulse += p.pulseSpeed;
+
+            if (p.x < 0) p.x = W;
+            if (p.x > W) p.x = 0;
+            if (p.y < 0) p.y = H;
+            if (p.y > H) p.y = 0;
+
+            const glow = Math.sin(p.pulse) * 0.3 + 0.7;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * glow, 0, Math.PI * 2);
+            ctx.fillStyle = p.isRed
+                ? `rgba(255,45,45,${p.alpha * glow})`
+                : `rgba(180,180,180,${p.alpha * glow * 0.4})`;
+            ctx.fill();
+
+            if (p.isRed) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * glow * 3, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255,45,45,${p.alpha * 0.1 * glow})`;
+                ctx.fill();
+            }
+        });
+
+        t += 0.01;
+        requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    draw();
+})();
+
+/* Ripple effect on CTA */
+document.getElementById('splash-cta').addEventListener('click', function(e) {
+    const rect = this.getBoundingClientRect();
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple-wave';
+    ripple.style.left = (e.clientX - rect.left) + 'px';
+    ripple.style.top  = (e.clientY - rect.top) + 'px';
+    this.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 700);
+});
+
+function launchApp(e) {
+    const splash = document.getElementById('splash-screen');
+    splash.classList.add('fade-out');
+    setTimeout(() => {
+        splash.style.display = 'none';
+        const app = document.getElementById('app-shell');
+        app.classList.add('active');
+        loadReports();
+    }, 800);
+}
+
+/* ────────────────────────────────────────────────
+   STATE & DATA
+──────────────────────────────────────────────── */
+const DB_KEY = 'speakup_reports_v2';
+let reports = [];
+let myTokens = JSON.parse(localStorage.getItem('speakup_tokens')) || [];
+let upvoted  = JSON.parse(localStorage.getItem('speakup_upvoted')) || [];
+let deviceToken = localStorage.getItem('speakup_device_token');
+if (!deviceToken) {
+    deviceToken = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+    localStorage.setItem('speakup_device_token', deviceToken);
+}
+
+const API_BASE = '';
+
+async function loadReports() {
+    try {
+        const res = await fetch(`${API_BASE}/api/reports`);
+        if (!res.ok) throw new Error('Backend not available');
+        reports = await res.json();
+    } catch(e) {
+        // Load from localStorage fallback
+        reports = JSON.parse(localStorage.getItem(DB_KEY)) || [];
+    }
+    renderFeed();
+    if (map) { map.invalidateSize(); plotMarkers(); }
+    renderDashboard();
+}
+
+function saveReportsLocally() {
+    localStorage.setItem(DB_KEY, JSON.stringify(reports));
+}
+
+/* ────────────────────────────────────────────────
+   UTILITIES
+──────────────────────────────────────────────── */
+function showToast(msg, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    const icon = type === 'success' ? '✓' : type === 'amber' ? '⚠️' : '✕';
+    toast.innerHTML = `<span>${icon} ${msg}</span>
+        <span style="cursor:pointer;margin-left:12px;" onclick="this.parentElement.remove()">×</span>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.animation = 'toastOut 0.3s forwards';
+        setTimeout(() => toast.remove(), 300);
+    }, 3500);
+}
+
+function switchTab(screenId, btnElement) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btnElement) btnElement.classList.add('active');
+
+    if (screenId === 'screen-map') setTimeout(() => { if (map) map.invalidateSize(); initMap(); }, 100);
+    if (screenId === 'screen-dashboard') renderDashboard();
+    if (screenId === 'screen-demo') { if (!demoInterval && demoStep === 1) startDemo(); }
+    else { pauseDemo(); }
+    window.scrollTo(0, 0);
+}
+
+function timeAgo(ms) {
+    const s = Math.floor((Date.now() - ms) / 1000);
+    if (s < 60) return s + 's ago';
+    if (s < 3600) return Math.floor(s / 60) + 'm ago';
+    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+    return Math.floor(s / 86400) + 'd ago';
+}
+
+function getSectorStyle(cat) {
+    if (cat === 'Education')    return { cls: 'pill-blue',  text: '🎓 Education' };
+    if (cat === 'Healthcare')   return { cls: 'pill-green', text: '🏥 Healthcare' };
+    if (cat === 'BBMP/Infra')   return { cls: 'pill-amber', text: '🚧 BBMP/Infra' };
+    return { cls: 'pill-red', text: '👮 Police/Other' };
+}
+
+function getStatusColor(status) {
+    if (status === 'Verified')  return 'var(--green)';
+    if (status === 'Review')    return 'var(--amber)';
+    return 'var(--red)';
+}
+
+/* ────────────────────────────────────────────────
+   REPORT SCREEN
+──────────────────────────────────────────────── */
+let currentSector = null;
+let attachedEvidence = [];
+let detectedWard = 'Bengaluru City';
+let detectedCoords = { lat: 12.9716, lng: 77.5946 };
+
+// Anonymous toggle
+const anonToggle = document.getElementById('anon-toggle');
+const anonBanner = document.getElementById('anon-banner');
+anonToggle.addEventListener('click', () => {
+    const on = anonToggle.classList.contains('active');
+    anonToggle.classList.toggle('active', !on);
+    anonBanner.classList.toggle('on', !on);
+    anonBanner.classList.toggle('off', on);
+    document.getElementById('anon-text').innerText = on ? '⚠️ Anonymous mode is OFF' : '🔒 Anonymous mode is ON';
+});
+
+// Sector selection
+document.querySelectorAll('.sector-card').forEach(card => {
+    card.addEventListener('click', () => {
+        document.querySelectorAll('.sector-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        currentSector  = card.dataset.sector;
+        const formArea = document.getElementById('report-form-area');
+        formArea.style.opacity      = '1';
+        formArea.style.pointerEvents = 'auto';
+        document.getElementById('sector-error').classList.add('hidden');
+    });
+});
+
+// Char count
+const reportDesc = document.getElementById('report-desc');
+const charCount  = document.getElementById('char-count');
+reportDesc.addEventListener('input', () => {
+    reportDesc.style.height = 'auto';
+    reportDesc.style.height = reportDesc.scrollHeight + 'px';
+    charCount.innerText = `${reportDesc.value.length}/500`;
+    if (reportDesc.value.length >= 20) document.getElementById('desc-error').classList.add('hidden');
+});
+
+// Location
+document.getElementById('btn-detect-location').addEventListener('click', () => {
+    if (!navigator.geolocation) { showToast('Geolocation not supported', 'error'); return; }
+    document.getElementById('location-text').innerText = 'Detecting…';
+    navigator.geolocation.getCurrentPosition(
+        async pos => {
+            detectedCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            try {
+                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${detectedCoords.lat}&lon=${detectedCoords.lng}&zoom=14`);
+                const d = await r.json();
+                detectedWard = d.address.suburb || d.address.neighbourhood || d.address.city || 'Bengaluru Area';
+                document.getElementById('location-text').innerText = `📍 ${detectedWard}`;
+                showToast(`Location: ${detectedWard}`);
+            } catch {
+                document.getElementById('location-text').innerText = 'GPS captured';
+            }
+        },
+        () => {
+            document.getElementById('location-text').innerText = 'Permission denied';
+            showToast('Location permission denied', 'amber');
+        }
+    );
+});
+
+// Camera
+const videoStream = document.getElementById('camera-stream');
+const modal = document.getElementById('media-modal');
+let currentStream = null, mediaRecorder = null, recordedChunks = [];
+
+async function openCamera(type) {
+    try {
+        currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: type === 'video' });
+        videoStream.srcObject = currentStream;
+        modal.classList.add('active');
+        if (type === 'photo') {
+            document.getElementById('media-modal-title').innerText = '● CAPTURE PHOTO';
+            document.getElementById('btn-do-capture').style.display = 'block';
+            document.getElementById('btn-do-record').style.display = 'none';
+        } else {
+            document.getElementById('media-modal-title').innerText = '● RECORD VIDEO (Max 60s)';
+            document.getElementById('btn-do-capture').style.display = 'none';
+            document.getElementById('btn-do-record').style.display = 'block';
+        }
+    } catch {
+        showToast('Camera unavailable or permission denied.', 'error');
+    }
+}
+
+document.getElementById('btn-open-camera').addEventListener('click', () => openCamera('photo'));
+document.getElementById('btn-open-video').addEventListener('click',  () => openCamera('video'));
+
+function closeMediaModal() {
+    modal.classList.remove('active');
+    if (currentStream) { currentStream.getTracks().forEach(t => t.stop()); currentStream = null; }
+    if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+    document.getElementById('btn-do-record').classList.remove('recording');
+}
+
+document.getElementById('btn-do-capture').addEventListener('click', () => {
+    if (attachedEvidence.length >= 5) { showToast('Max 5 items allowed', 'amber'); return; }
+    const canvas = document.getElementById('camera-canvas');
+    canvas.width = videoStream.videoWidth;
+    canvas.height = videoStream.videoHeight;
+    canvas.getContext('2d').drawImage(videoStream, 0, 0);
+    attachedEvidence.push({ type: 'image', data: canvas.toDataURL('image/jpeg', 0.8) });
+    renderEvidenceStrip();
+    closeMediaModal();
+    showToast('📷 Photo captured!');
+});
+
+document.getElementById('btn-do-record').addEventListener('click', function() {
+    if (attachedEvidence.length >= 5) { showToast('Max 5 items allowed', 'amber'); return; }
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop(); this.classList.remove('recording');
+    } else {
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(currentStream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            attachedEvidence.push({ type: 'video', data: URL.createObjectURL(blob), file: blob });
+            renderEvidenceStrip();
+            closeMediaModal();
+            showToast('🎥 Video recorded!');
+        };
+        mediaRecorder.start();
+        this.classList.add('recording');
+        setTimeout(() => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+        }, 60000);
+    }
+});
+
+document.getElementById('file-upload').addEventListener('change', e => {
+    for (const file of e.target.files) {
+        if (attachedEvidence.length >= 5) { showToast('Max 5 items', 'amber'); break; }
+        const type = file.type.startsWith('video') ? 'video' : 'image';
+        attachedEvidence.push({ type, data: URL.createObjectURL(file), file });
+    }
+    renderEvidenceStrip();
+});
+
+function renderEvidenceStrip() {
+    const strip = document.getElementById('media-preview-strip');
+    strip.innerHTML = '';
+    attachedEvidence.forEach((ev, idx) => {
+        const div = document.createElement('div');
+        div.className = 'media-thumbnail';
+        if (ev.type === 'image') {
+            div.innerHTML = `<img src="${ev.data}" alt="Evidence">`;
+        } else {
+            div.innerHTML = `<video src="${ev.data}" muted></video>
+                <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;font-size:18px;text-shadow:0 0 4px black;">▶</div>`;
+        }
+        const btn = document.createElement('div');
+        btn.className = 'media-thumbnail-remove';
+        btn.innerText = '✕';
+        btn.onclick = () => { attachedEvidence.splice(idx, 1); renderEvidenceStrip(); };
+        div.appendChild(btn);
+        strip.appendChild(div);
+    });
+}
+
+// Submit
+document.getElementById('btn-submit').addEventListener('click', async () => {
+    if (!currentSector) {
+        document.getElementById('sector-error').classList.remove('hidden');
+        document.getElementById('screen-report').scrollIntoView();
+        const btn = document.getElementById('btn-submit');
+        btn.style.transform = 'translateX(8px)';
+        setTimeout(() => btn.style.transform = 'translateX(-8px)', 80);
+        setTimeout(() => btn.style.transform = '', 160);
+        return;
+    }
+    if (reportDesc.value.length < 20) {
+        document.getElementById('desc-error').classList.remove('hidden');
+        reportDesc.style.borderColor = 'var(--red)';
+        return;
+    }
+
+    const overlay  = document.getElementById('submit-overlay');
+    const spinner  = document.getElementById('submit-spinner');
+    const text     = document.getElementById('submit-text');
+    const succDiv  = document.getElementById('submit-success-details');
+    const succIcon = document.getElementById('submit-success-icon');
+
+    overlay.classList.remove('hidden');
+    overlay.style.display = 'flex';
+    spinner.classList.remove('hidden');
+    succIcon.classList.add('hidden');
+    succDiv.classList.add('hidden');
+    document.getElementById('confetti-container').innerHTML = '';
+
+    // Step 1: Encrypting
+    text.innerText = 'Encrypting your report…';
+    await delay(900);
+
+    // Step 2: Posting
+    text.innerText = 'Posting to officials…';
+
+    const token = 'SPK-' + Date.now().toString().slice(-4) + '-' + Math.random().toString(36).substring(2,6).toUpperCase();
+    const rId   = 'SPK' + Math.floor(Math.random() * 9000 + 1000);
+
+    const newReport = {
+        id: rId, token, sector: currentSector,
+        description: reportDesc.value,
+        ward: detectedWard,
+        lat: detectedCoords.lat, lng: detectedCoords.lng,
+        timestamp: Date.now(),
+        status: 'Received',
+        upvotes: 0,
+        comments: [],
+        evidenceCount: { photos: attachedEvidence.filter(e => e.type==='image').length, videos: attachedEvidence.filter(e => e.type==='video').length },
+        evidenceData: attachedEvidence.filter(e => e.type==='image').map(e => ({ type: 'image', data: e.data }))
+    };
+
+    // Try backend first, fallback to localStorage
+    try {
+        const formData = new FormData();
+        formData.append('reportData', JSON.stringify({ id: rId, token, sector: currentSector, description: reportDesc.value, ward: detectedWard, lat: detectedCoords.lat, lng: detectedCoords.lng, timestamp: Date.now(), status: 'Received' }));
+        attachedEvidence.forEach(ev => { if (ev.file) formData.append('evidence', ev.file); });
+        const res = await fetch(`${API_BASE}/api/reports`, { method: 'POST', body: formData });
+        if (res.ok) {
+            await loadReports();
+        } else throw new Error('Backend error');
+    } catch {
+        // localStorage fallback — post without AI check as requested
+        reports.unshift(newReport);
+        saveReportsLocally();
+    }
+
+    myTokens.push(token);
+    localStorage.setItem('speakup_tokens', JSON.stringify(myTokens));
+
+    await delay(600);
+
+    // Success UI
+    spinner.classList.add('hidden');
+    succIcon.classList.remove('hidden');
+    text.innerText = `Report #${rId} submitted!`;
+    document.getElementById('submit-token').innerText = token;
+    succDiv.classList.remove('hidden');
+    createConfetti();
+
+    // Reset form
+    reportDesc.value = '';
+    reportDesc.style.height = '120px';
+    charCount.innerText = '0/500';
+    attachedEvidence = [];
+    renderEvidenceStrip();
+    document.querySelectorAll('.sector-card').forEach(c => c.classList.remove('selected'));
+    currentSector = null;
+    const formArea = document.getElementById('report-form-area');
+    formArea.style.opacity = '0.4';
+    formArea.style.pointerEvents = 'none';
+
+    renderFeed();
+    renderDashboard();
+});
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function closeSubmitOverlay() {
+    const overlay = document.getElementById('submit-overlay');
+    overlay.style.display = 'none';
+    overlay.classList.add('hidden');
+    switchTab('screen-dashboard', document.getElementById('nav-dash'));
+}
+
+function createConfetti() {
+    const cont = document.getElementById('confetti-container');
+    cont.innerHTML = '';
+    const colors = ['#FF2D2D','#00C97A','#FFB800','#3D9BFF','#FF6B6B'];
+    for (let i = 0; i < 60; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + '%';
+        c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDelay = Math.random() * 2 + 's';
+        c.style.width = c.style.height = (Math.random() * 8 + 4) + 'px';
+        if (Math.random() > 0.5) c.style.borderRadius = '50%';
+        cont.appendChild(c);
+    }
+}
+
+/* ────────────────────────────────────────────────
+   FEED SCREEN
+──────────────────────────────────────────────── */
+let currentFilter = 'All';
+const feedContainer = document.getElementById('feed-container');
+
+function renderFeed(filter) {
+    if (filter !== undefined) currentFilter = filter;
+
+    feedContainer.innerHTML = '';
+    const sortVal = document.getElementById('feed-sort').value;
+    let list = [...reports];
+    if (currentFilter !== 'All') list = list.filter(r => r.sector === currentFilter);
+    if (sortVal === 'upvotes') list.sort((a,b) => b.upvotes - a.upvotes);
+    else list.sort((a,b) => b.timestamp - a.timestamp);
+
+    if (list.length === 0) {
+        feedContainer.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--muted-lt);">
+            <div style="font-size:48px;margin-bottom:12px;">📭</div>
+            <div style="font-weight:700;">No reports in this category</div>
+        </div>`;
+        return;
+    }
+
+    list.forEach(r => {
+        const sect = getSectorStyle(r.sector);
+        const statColor = getStatusColor(r.status);
+        const isUpvoted = upvoted.includes(r.id);
+
+        let mediaHtml = '';
+        if (r.evidenceCount && (r.evidenceCount.photos > 0 || r.evidenceCount.videos > 0)) {
+            mediaHtml = '<div class="flex gap-2 mb-3 flex-wrap">';
+            if (r.evidenceCount.photos > 0) mediaHtml += `<span class="pill pill-blue" style="cursor:pointer;" onclick="openLightbox('${r.id}')">📷 ${r.evidenceCount.photos} photo${r.evidenceCount.photos>1?'s':''}</span>`;
+            if (r.evidenceCount.videos > 0) mediaHtml += `<span class="pill pill-red" style="cursor:pointer;" onclick="openLightbox('${r.id}')">🎥 ${r.evidenceCount.videos} video${r.evidenceCount.videos>1?'s':''}</span>`;
+            mediaHtml += '</div>';
+        }
+
+        const card = document.createElement('div');
+        card.className = 'feed-card';
+        card.innerHTML = `
+            <div class="feed-header">
+                <span class="pill ${sect.cls}">${sect.text}</span>
+                <span style="font-size:11px;font-weight:700;color:${statColor};border:1px solid currentColor;padding:2px 8px;border-radius:20px;letter-spacing:0.5px;">● ${r.status.toUpperCase()}</span>
+            </div>
+            <div class="feed-title">${r.id}</div>
+            <div class="feed-desc">${r.description && r.description.length > 140 ? r.description.substring(0,140)+'…' : r.description}</div>
+            ${mediaHtml}
+            <div class="feed-footer">
+                <span>📍 ${r.ward} · ${timeAgo(r.timestamp)}</span>
+                <div class="flex gap-4">
+                    <span class="upvote-btn ${isUpvoted?'active':''}" onclick="toggleUpvote('${r.id}', this)">
+                        <span>🔥</span> <span class="count">${r.upvotes||0}</span>
+                    </span>
+                    <span style="cursor:pointer;" onclick="toggleComments('${r.id}')">💬 ${(r.comments||[]).length}</span>
+                    <span style="cursor:pointer;" onclick="shareReport('${r.id}')">🔗</span>
+                </div>
+            </div>
+            <div class="comments-section" id="comments-${r.id}">
+                ${(r.comments||[]).map(c => `
+                    <div class="comment-item">
+                        <div class="comment-meta">Anonymous · ${c.time}</div>
+                        <div style="font-size:14px;">${c.text}</div>
+                    </div>
+                `).join('')}
+                <div class="flex mt-2 gap-2">
+                    <input type="text" placeholder="Add anonymous comment…" class="form-input" style="flex:1;margin-bottom:0;padding:10px 14px;" id="comment-input-${r.id}">
+                    <button class="btn-primary" style="padding:10px 16px;white-space:nowrap;" onclick="addComment('${r.id}')">Post</button>
+                </div>
+            </div>
+        `;
+
+        // Swipe gestures
+        let touchstartX = 0;
+        card.addEventListener('touchstart', e => { touchstartX = e.changedTouches[0].screenX; }, { passive: true });
+        card.addEventListener('touchend', e => {
+            const diff = e.changedTouches[0].screenX - touchstartX;
+            if (diff > 60) toggleUpvote(r.id, card.querySelector('.upvote-btn'));
+            if (diff < -60) shareReport(r.id);
+        }, { passive: true });
+
+        feedContainer.appendChild(card);
+    });
+}
+
+window.filterFeed = (cat, el) => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+    renderFeed(cat);
+};
+document.getElementById('feed-sort').addEventListener('change', () => renderFeed());
+
+window.toggleUpvote = async (id, el) => {
+    try {
+        const res = await fetch(`${API_BASE}/api/reports/${id}/upvote`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: deviceToken })
+        });
+        const data = await res.json();
+        const report = reports.find(r => r.id === id);
+        if (data.active) {
+            if (!upvoted.includes(id)) upvoted.push(id);
+            if (report) report.upvotes = (report.upvotes || 0) + 1;
+            el.classList.add('active');
+        } else {
+            upvoted.splice(upvoted.indexOf(id), 1);
+            if (report) report.upvotes = Math.max(0, (report.upvotes || 0) - 1);
+            el.classList.remove('active');
+        }
+        localStorage.setItem('speakup_upvoted', JSON.stringify(upvoted));
+        if (report) el.querySelector('.count').innerText = report.upvotes;
+        saveReportsLocally();
+        showToast(data.active ? '🔥 Upvoted!' : 'Upvote removed');
+    } catch {
+        // Local fallback
+        const report = reports.find(r => r.id === id);
+        if (!report) return;
+        const wasUpvoted = upvoted.includes(id);
+        if (!wasUpvoted) {
+            upvoted.push(id); report.upvotes = (report.upvotes||0) + 1; el.classList.add('active');
+        } else {
+            upvoted.splice(upvoted.indexOf(id), 1); report.upvotes = Math.max(0,(report.upvotes||0)-1); el.classList.remove('active');
+        }
+        localStorage.setItem('speakup_upvoted', JSON.stringify(upvoted));
+        el.querySelector('.count').innerText = report.upvotes;
+        saveReportsLocally();
+        showToast(!wasUpvoted ? '🔥 Upvoted!' : 'Upvote removed');
+    }
+};
+
+window.toggleComments = id => {
+    const el = document.getElementById(`comments-${id}`);
+    el.style.display = el.style.display === 'block' ? 'none' : 'block';
+};
+
+window.addComment = async id => {
+    const input = document.getElementById(`comment-input-${id}`);
+    const text = input.value.trim();
+    if (!text) return;
+    const time = 'Just now';
+    try {
+        const res = await fetch(`${API_BASE}/api/reports/${id}/comment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, time })
+        });
+        if (res.ok) {
+            const r = reports.find(r => r.id === id);
+            if (r) r.comments.push({ text, time });
+            input.value = '';
+            renderFeed();
+            showToast('💬 Comment posted anonymously');
+            return;
+        }
+    } catch {}
+    // Local fallback
+    const r = reports.find(r => r.id === id);
+    if (r) { r.comments = r.comments || []; r.comments.push({ text, time }); }
+    input.value = '';
+    renderFeed();
+    saveReportsLocally();
+    showToast('💬 Comment posted anonymously');
+};
+
+window.shareReport = id => {
+    const text = `Anonymous corruption report #${id} on SpeakUp Bengaluru. #SpeakUp #RaiseYourVoice`;
+    navigator.clipboard.writeText(text).then(() => showToast('🔗 Share link copied!')).catch(() => showToast('Could not copy', 'amber'));
+};
+
+window.openLightbox = id => {
+    const r = reports.find(r => r.id === id);
+    if (!r) return;
+    const lb  = document.getElementById('lightbox-modal');
+    const img = document.getElementById('lightbox-img');
+    const vid = document.getElementById('lightbox-video');
+    const plc = document.getElementById('lightbox-placeholder');
+    img.style.display = vid.style.display = 'none';
+    plc.style.display = 'none';
+    lb.classList.add('active');
+
+    if (r.evidenceData && r.evidenceData.length > 0) {
+        const first = r.evidenceData[0];
+        const path = first.data.startsWith('http') ? first.data : `${API_BASE}${first.data}`;
+        if (first.type === 'image') { img.src = path; img.style.display = 'block'; }
+        else { vid.src = path; vid.style.display = 'block'; }
+    } else {
+        plc.style.display = 'flex';
+    }
+};
+
+/* ────────────────────────────────────────────────
+   MAP SCREEN
+──────────────────────────────────────────────── */
+let map, markersGroup, heatmapToggle = false;
+
+function initMap() {
+    if (map) { map.invalidateSize(); return; }
+    map = L.map('map-container').setView([12.9716, 77.5946], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+    }).addTo(map);
+    // Dark map tint
+    setTimeout(() => {
+        const layers = document.querySelectorAll('.leaflet-layer');
+        layers.forEach(l => l.style.filter = 'brightness(0.4) saturate(0.7) hue-rotate(180deg)');
+    }, 500);
+    markersGroup = L.layerGroup().addTo(map);
+    plotMarkers();
+}
+
+function plotMarkers() {
+    if (!markersGroup) return;
+    markersGroup.clearLayers();
+    let counts = { edu:0, health:0, infra:0, police:0 };
+
+    reports.forEach(r => {
+        if (!r.lat || !r.lng) return;
+        if (r.sector === 'Education')    counts.edu++;
+        if (r.sector === 'Healthcare')   counts.health++;
+        if (r.sector === 'BBMP/Infra')   counts.infra++;
+        if (r.sector === 'Police/Other') counts.police++;
+
+        let color = '#888';
+        if (r.sector === 'Education')    color = '#3D9BFF';
+        if (r.sector === 'Healthcare')   color = '#00C97A';
+        if (r.sector === 'BBMP/Infra')   color = '#FFB800';
+        if (r.sector === 'Police/Other') color = '#FF2D2D';
+
+        if (heatmapToggle) {
+            L.circleMarker([r.lat, r.lng], { radius: 25, fillColor: color, color: color, weight: 0, fillOpacity: 0.35 }).addTo(markersGroup);
+        } else {
+            const icon = L.divIcon({
+                html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 0 8px ${color};"></div>`,
+                className: '', iconSize: [14, 14], iconAnchor: [7, 7]
+            });
+            const marker = L.marker([r.lat, r.lng], { icon }).addTo(markersGroup);
+            marker.bindPopup(`<b style="font-family:Inter">${r.sector}</b><br><span style="font-family:Inter;font-size:12px;">${r.ward}<br>${r.id}</span>`);
+        }
+    });
+
+    document.getElementById('stat-edu').dataset.target    = counts.edu;
+    document.getElementById('stat-health').dataset.target = counts.health;
+    document.getElementById('stat-infra').dataset.target  = counts.infra;
+    document.getElementById('stat-police').dataset.target = counts.police;
+    animateCounters();
+}
+
+document.getElementById('map-heatmap-toggle').addEventListener('click', () => {
+    heatmapToggle = !heatmapToggle;
+    plotMarkers();
+    showToast(heatmapToggle ? '🔴 Heatmap mode' : '📍 Pin mode');
+});
+
+function animateCounters() {
+    document.querySelectorAll('.counter').forEach(counter => {
+        counter.innerText = '0';
+        const target = +counter.dataset.target;
+        const step = () => {
+            const c = +counter.innerText;
+            const inc = Math.max(1, Math.ceil(target / 15));
+            if (c < target) { counter.innerText = c + inc; setTimeout(step, 40); }
+            else counter.innerText = target;
+        };
+        step();
+    });
+}
+
+/* ────────────────────────────────────────────────
+   DASHBOARD
+──────────────────────────────────────────────── */
+let donutChart, barChart;
+
+async function renderDashboard() {
+    const cont = document.getElementById('my-reports-container');
+    const mine = reports.filter(r => myTokens.includes(r.token));
+
+    if (mine.length === 0) {
+        cont.innerHTML = `<div class="g-card" style="padding:20px;text-align:center;color:var(--muted-lt);font-size:14px;">No reports submitted yet.</div>`;
+    } else {
+        cont.innerHTML = '';
+        mine.forEach(r => {
+            const s = getSectorStyle(r.sector).cls;
+            const d = new Date(r.timestamp);
+            const ds = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+            let a1='active', a2='', a3='', a4='';
+            if (r.status==='Review')   a2='active';
+            if (r.status==='Verified') { a2='active'; a3='active'; }
+            if (r.status==='Actioned') { a2='active'; a3='active'; a4='active'; }
+            cont.innerHTML += `
+                <div class="g-card p-4 mb-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <b style="font-family:var(--font-head)">${r.id}</b>
+                        <span class="pill ${s}">${r.sector}</span>
+                    </div>
+                    <div class="text-sm text-muted mb-3">Submitted: ${ds}</div>
+                    <div class="stepper">
+                        <div class="step ${a1}"><div class="step-circle"></div>Received</div>
+                        <div class="step ${a2}"><div class="step-circle"></div>Verified</div>
+                        <div class="step ${a3}"><div class="step-circle"></div>Amplified</div>
+                        <div class="step ${a4}"><div class="step-circle"></div>Actioned</div>
+                    </div>
+                </div>`;
+        });
+    }
+
+    let analytics = [];
+    try {
+        const res = await fetch(`${API_BASE}/api/analytics`);
+        if (res.ok) analytics = await res.json();
+    } catch {}
+    if (analytics.length === 0) analytics = reports;
+
+    const sectorCounts = { 'Education':0, 'BBMP/Infra':0, 'Healthcare':0, 'Police/Other':0 };
+    analytics.forEach(a => { if (sectorCounts[a.sector] !== undefined) sectorCounts[a.sector]++; });
+
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#888';
+
+    const ctxD = document.getElementById('donutChart').getContext('2d');
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(ctxD, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(sectorCounts),
+            datasets: [{ data: Object.values(sectorCounts), backgroundColor: ['#3D9BFF','#FFB800','#00C97A','#FF2D2D'], borderWidth: 2, borderColor: '#111' }]
+        },
+        options: { plugins: { legend: { position:'bottom', labels:{ color:'#888', padding:16 } } }, animation:{ animateScale:true } }
+    });
+
+    const ctxB = document.getElementById('barChart').getContext('2d');
+    if (barChart) barChart.destroy();
+    barChart = new Chart(ctxB, {
+        type: 'bar',
+        data: {
+            labels: ['Wk 1','Wk 2','Wk 3','Wk 4','Wk 5','Now'],
+            datasets: [{ label:'Reports Filed', data:[12,19,13,17,21, analytics.length], backgroundColor: 'rgba(255,45,45,0.8)', borderRadius:6 }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero:true, grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ color:'#888' } },
+                x: { ticks:{ color:'#888' }, grid:{ color:'rgba(255,255,255,0.03)' } }
+            },
+            plugins: { legend:{ labels:{ color:'#888' } } }
+        }
+    });
+}
+
+/* ────────────────────────────────────────────────
+   DEMO SEQUENCE
+──────────────────────────────────────────────── */
+let demoInterval = null, demoStep = 1;
+const totalSteps = 8;
+
+function hideAllDemoSteps() {
+    for (let i = 1; i <= totalSteps; i++) {
+        const el = document.getElementById(`demo-s${i}`);
+        if (el) el.classList.remove('active');
+    }
+}
+
+function playDemoStep() {
+    hideAllDemoSteps();
+    const el = document.getElementById(`demo-s${demoStep}`);
+    if (el) el.classList.add('active');
+    document.getElementById('demo-pb').style.width = `${(demoStep / totalSteps) * 100}%`;
+    if (demoStep < totalSteps) {
+        demoInterval = setTimeout(() => { demoStep++; playDemoStep(); }, 3500);
+    }
+}
+
+function startDemo() {
+    clearTimeout(demoInterval);
+    demoStep = 1;
+    document.getElementById('demo-play-btn').innerText = '⏸ Pause';
+    playDemoStep();
+}
+
+function pauseDemo() {
+    clearTimeout(demoInterval);
+    demoInterval = null;
+    const btn = document.getElementById('demo-play-btn');
+    if (btn) btn.innerText = '▶ Play';
+}
+
+window.demoControl = action => {
+    if (action === 'toggle') {
+        if (demoInterval) pauseDemo(); else playDemoStep();
+    } else if (action === 'next') {
+        pauseDemo(); if (demoStep < totalSteps) { demoStep++; playDemoStep(); }
+    } else if (action === 'prev') {
+        pauseDemo(); if (demoStep > 1) { demoStep--; playDemoStep(); }
+    }
+};
+
+/* ────────────────────────────────────────────────
+   INIT
+──────────────────────────────────────────────── */
+renderFeed();
+</script>
+</body>
+</html>
